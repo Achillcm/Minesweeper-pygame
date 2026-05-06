@@ -9,12 +9,13 @@ class Difficulty:
     rows: int
     cols: int
     mines: int
+    multiplier: float
 
 
 DIFFICULTIES = {
-    "easy": Difficulty("Лёгкий", 9, 9, 10),
-    "medium": Difficulty("Средний", 16, 16, 40),
-    "hard": Difficulty("Сложный", 16, 30, 99),
+    "easy": Difficulty("Лёгкий", 9, 9, 10, 1.0),
+    "medium": Difficulty("Средний", 16, 16, 40, 1.2),
+    "hard": Difficulty("Сложный", 16, 30, 99, 1.5),
 }
 
 
@@ -35,6 +36,8 @@ class MinesweeperGame:
         self.first_click_done = False
         self.game_over = False
         self.win = False
+        self.score = 0
+        self._rewarded_mine_flags: Set[Tuple[int, int]] = set()
 
     def reset(self, difficulty: Difficulty | None = None) -> None:
         if difficulty is not None:
@@ -86,6 +89,8 @@ class MinesweeperGame:
         if self.is_open[r][c]:
             return
         self.is_flagged[r][c] = not self.is_flagged[r][c]
+        if self.is_flagged[r][c]:
+            self._reward_flag_if_correct(r, c)
 
     def open_cell(self, r: int, c: int) -> None:
         if self.game_over or self.win:
@@ -98,6 +103,8 @@ class MinesweeperGame:
         if not self.first_click_done:
             self._place_mines(r, c)
             self.first_click_done = True
+            # Я засчитываю корректные флаги, которые могли быть выставлены до первого клика.
+            self._reward_existing_correct_flags()
 
         if self.is_mine[r][c]:
             # Я открываю все мины при поражении.
@@ -140,6 +147,23 @@ class MinesweeperGame:
                 if not self.is_mine[r][c] and not self.is_open[r][c]:
                     return
         self.win = True
+
+    def _reward_existing_correct_flags(self) -> None:
+        for rr in range(self.rows):
+            for cc in range(self.cols):
+                if self.is_flagged[rr][cc]:
+                    self._reward_flag_if_correct(rr, cc)
+
+    def _reward_flag_if_correct(self, r: int, c: int) -> None:
+        if not self.first_click_done:
+            return
+        if not self.is_mine[r][c]:
+            return
+        if (r, c) in self._rewarded_mine_flags:
+            return
+        # Я начисляю очки один раз за каждую корректно отмеченную мину.
+        self.score += int(100 * self.difficulty.multiplier)
+        self._rewarded_mine_flags.add((r, c))
 
     def remaining_mines_estimate(self) -> int:
         flagged = sum(
