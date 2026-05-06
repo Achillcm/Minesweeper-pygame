@@ -28,7 +28,8 @@ def main():
     pygame.display.set_caption("Сапёр (Pygame)")
     clock = pygame.time.Clock()
 
-    renderer = Renderer(cell_size=28, top_panel_h=70)
+    # Я использую параметры по умолчанию из рендера, чтобы UI оставался консистентным.
+    renderer = Renderer()
     current_difficulty = "easy"
     game, screen = create_game_and_screen(renderer, current_difficulty)
 
